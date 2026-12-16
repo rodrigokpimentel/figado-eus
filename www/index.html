@@ -105,6 +105,14 @@ small.ref{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
 .vnote{font-size:.75rem;opacity:.6;font-family:var(--mono)}
 .chap{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.86rem;align-items:baseline}
 .chap a{font-family:var(--mono);font-size:.78rem;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:2px 8px;border-radius:999px;text-align:center}
+.real{margin:10px 0 2px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
+.real .hd{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.72rem;opacity:.85;margin:0 4px 6px}
+.real .hd b{background:#E8EEF1;color:#0E1418;border-radius:4px;padding:1px 6px;font-weight:600}
+.real img{width:100%;height:auto;display:block;border-radius:10px;cursor:zoom-in;background:#000}
+.real small{display:block;font-size:.66rem;opacity:.55;margin:5px 4px 0;line-height:1.35}
+.real .rv{width:100%;border:1px dashed rgba(255,255,255,.3);background:transparent;color:#E8EEF1;border-radius:10px;padding:14px;font-size:.82rem}
+#zoom{background:#000;max-width:none;width:100vw;height:100vh;max-height:none;margin:0;padding:0;border-radius:0}
+#zoom img{width:100%;height:100%;object-fit:contain}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.7rem;font-family:var(--mono);opacity:.85;padding:6px 4px 0}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .pearl{border-left:4px solid var(--s4);background:#FBF6E6;padding:10px 12px;border-radius:0 12px 12px 0;font-size:.88rem;margin:8px 0}
@@ -216,6 +224,7 @@ dialog .in{padding:20px}
       <button class="tg on" id="tgTint">Cor dos segmentos</button>
     </div>
     <div class="fanwrap"><svg viewBox="0 0 400 330" class="fan" id="fan"></svg></div>
+    <div id="realFig"></div>
     <div class="legend">
       <span style="--c:var(--hv)">veia hepática / VCI</span>
       <span style="--c:var(--pv)">sistema porta</span>
@@ -295,11 +304,13 @@ dialog .in{padding:20px}
   <button data-v="resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Resumo</button>
 </nav>
 
+<dialog id="zoom" onclick="this.close()"><img id="zoomImg" alt=""></dialog>
 <dialog id="about"><div class="in">
   <p class="eyebrow">Fonte</p>
   <h3>A station-wise approach to liver anatomy for linear EUS</h3>
   <p style="font-size:.88rem">Chavan R, Ligresti D, Baraldo S, Keane G, Kuo Y-T, Mamone G, Quintini D, Nabi Z, Rajput S, Tarantino I. <i>VideoGIE</i> 2025;10(11):605–13. doi:10.1016/j.vgie.2025.06.006</p>
   <p style="font-size:.85rem" class="muted">Artigo open access (CC BY-NC-ND 4.0). As ilustrações deste app são <b>esquemas didáticos originais</b> construídos a partir da descrição textual; não reproduzem as imagens de EUS nem de TC do artigo e não substituem a consulta às figuras e ao vídeo originais (www.videogie.org).</p>
+  <p style="font-size:.85rem" class="muted"><b>Imagens reais:</b> quadros do vídeo do artigo (Video 1, VideoGIE 2025;10:605–13), reproduzidos sem modificação, apenas redimensionados, para fins educacionais não comerciais, sob a licença CC BY-NC-ND 4.0 (creativecommons.org/licenses/by-nc-nd/4.0). © 2025 American Society for Gastrointestinal Endoscopy.</p>
   <p style="font-size:.85rem" class="muted">Uso educacional. Posições e proporções nos leques são aproximadas.</p>
   <button class="btn" onclick="document.getElementById('about').close()">Fechar</button>
 </div></dialog>
@@ -424,6 +435,19 @@ const VID="zWKjpfcg97c";
 const vurl=t=>`https://www.youtube.com/watch?v=${VID}&t=${t}s`;
 const mmss=t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
 const CHAP=[[30,"Contexto e objetivos"],[75,"Anatomia: Couinaud e correlação com TC"],[120,"Fígado esquerdo (estômago): II, III, VHE, P2/P3"],[140,"Doppler pulsado da VHE: padrão trifásico"],[160,"UPLPV, ligamento redondo, III e IVb"],[195,"Ligamento venoso e VCI"],[210,"Segmento I, IVa, VHM e VIII"],[240,"VCI, VHD, VIII e VII"],[255,"UPLPV → VPE → VP principal"],[265,"VP principal e VPD; IV e V"],[300,"Hilo com Doppler: artéria hepática comum, colédoco, VP"],[320,"Vesícula (fundo e colo) e segmento V"],[325,"Fígado direito (bulbo): confluência portal"],[345,"Doppler: AHC, artéria hepática própria e GDA"],[380,"Divisão VPD / VPE; segmento IV"],[400,"VPD com V e IV"],[415,"Ramos anterior (P5,8) e posterior (P6,7): V, VI, VII, VIII"],[450,"P5 e P8"],[470,"VCI, artéria renal direita e aorta"],[490,"Rim direito e segmento VI"],[510,"Conclusões"]];
+
+const IMG={"1":[130,195,215,245],"2A":[130,0,165,0,270,245],"2B":[0,165,0,0,260,302,0],"3":[245,0,0,322],"4":[332,360,0,382,402,420,452,492],"6":[472,0,492]};
+let realShown=false;
+function renderReal(st,i){
+ const t=(IMG[st.id]||[])[i],el=$("#realFig");
+ if(!t){el.innerHTML="";el.className="";return;}
+ el.className="real";
+ const hd=`<div class="hd"><b>REAL</b>Quadro do vídeo do artigo · ${mmss(t)}</div>`;
+ const cr=`<small>Chavan et al., VideoGIE 2025 — Video 1. Reproduzido sem modificação (CC BY-NC-ND 4.0). Compare os rótulos com o esquema acima; inserções de TC e do desenho de orientação fazem parte do quadro original.</small>`;
+ if(!cur.labels&&!realShown){el.innerHTML=hd+`<button class="rv" id="rvBtn">Modo teste: toque para revelar a imagem real (tem rótulos)</button>`+cr;$("#rvBtn").onclick=()=>{realShown=true;renderReal(st,i);};return;}
+ el.innerHTML=hd+`<img src="img/v${t}.jpg" alt="Quadro do vídeo em ${mmss(t)}" loading="lazy">`+cr;
+ el.querySelector("img").onclick=()=>{$("#zoomImg").src=`img/v${t}.jpg`;$("#zoom").showModal();};
+}
 
 /* ---------------- stations ---------------- */
 const CW="horário",ACW="anti-horário";
@@ -676,6 +700,7 @@ function renderStep(){
  drawDial(sp.r);$("#rotTxt").textContent="Rotação: "+sp.rot;
  $("#manTxt").innerHTML=sp.man.map(m=>`<span class="man">${m}</span>`).join("");
  $("#stepText").textContent=sp.t;
+ realShown=false;renderReal(st,cur.step);
  const any=st.steps.some(x=>x.vt);
  $("#vidRow").innerHTML=sp.vt?`<a class="vbtn" href="${vurl(sp.vt)}" target="_blank" rel="noopener">Ver no vídeo · ${mmss(sp.vt)}</a>`:(any?"":`<span class="vnote">Esta estação não é demonstrada no vídeo do artigo.</span>`);
  $("#fanCap").innerHTML=cur.labels?"Toque em uma estrutura para ver o nome completo.":"Modo teste: toque em cada estrutura para revelar.";
