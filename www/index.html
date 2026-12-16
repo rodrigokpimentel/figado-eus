@@ -100,6 +100,11 @@ small.ref{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
 .dots{flex:1;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .dots button{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.25);padding:0}
 .dots button.on{background:#fff;width:24px;border-radius:5px}
+.vbtn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#0E1418;background:#F2B544;border-radius:999px;padding:7px 14px 7px 10px;font-size:.8rem;font-weight:600}
+.vbtn::before{content:"";border-left:9px solid #0E1418;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.vnote{font-size:.75rem;opacity:.6;font-family:var(--mono)}
+.chap{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.86rem;align-items:baseline}
+.chap a{font-family:var(--mono);font-size:.78rem;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:2px 8px;border-radius:999px;text-align:center}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.7rem;font-family:var(--mono);opacity:.85;padding:6px 4px 0}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .pearl{border-left:4px solid var(--s4);background:#FBF6E6;padding:10px 12px;border-radius:0 12px 12px 0;font-size:.88rem;margin:8px 0}
@@ -147,6 +152,7 @@ dialog .in{padding:20px}
   <div class="card" id="couinaud">
     <div class="chips" id="cToggles" style="margin-bottom:10px"></div>
     <svg viewBox="0 0 620 380" id="cSvg" aria-label="Mapa de segmentos hepáticos"></svg>
+    <p style="margin:8px 0 0"><a class="stlink" id="anatVid" target="_blank" rel="noopener" style="text-decoration:none">▶ Anatomia no vídeo · 1:15</a></p>
     <p class="muted" style="font-size:.75rem;margin:6px 0 0">Vista anterior esquemática (direita do paciente à esquerda da tela). O segmento I (caudado) é posterior — contorno tracejado.</p>
     <div id="cInfo" style="margin-top:12px"></div>
   </div>
@@ -226,6 +232,7 @@ dialog .in{padding:20px}
       </div>
     </div>
     <p class="steptext" id="stepText"></p>
+    <div id="vidRow" style="margin:0 4px 4px"></div>
     <div class="caption" id="fanCap">Toque em uma estrutura para identificá-la.</div>
     <div class="nav2">
       <button class="big" id="prevB" aria-label="Anterior">‹</button>
@@ -255,6 +262,12 @@ dialog .in{padding:20px}
   <h2>Onde ver cada segmento</h2>
   <p class="lead">Estações citadas no artigo para cada segmento. Toque na estação para abri-la.</p>
   <div class="card" style="overflow-x:auto"><table class="sum" id="sumTable"></table></div>
+  <div class="card">
+    <p class="eyebrow">Vídeo do artigo · 9 min</p>
+    <h3>Capítulos do vídeo</h3>
+    <p style="font-size:.85rem;margin:0 0 10px" class="muted">Toque no tempo para abrir o vídeo no YouTube naquele ponto (precisa de internet). O vídeo divide o exame em <b>fígado esquerdo</b> (estômago) e <b>fígado direito</b> (bulbo); as estações 5A e 5B não são demonstradas nele.</p>
+    <div class="chap" id="chapList"></div>
+  </div>
   <div class="card">
     <h3>Mensagens principais</h3>
     <div class="pearl ok">Seguindo as <b>estações 1 a 4</b>, todos os segmentos hepáticos podem ser identificados. As estações 5 e 6 são úteis, mas podem ser dispensáveis porque esses segmentos são bem vistos de outras estações.</div>
@@ -302,7 +315,7 @@ const G={
  Conf:["Confluência portal (VMS + esplênica)","pv"],
  LV:["Ligamento venoso (remanescente do ducto venoso)","lig"],LT:["Ligamento redondo / teres (veia umbilical fetal)","lig"],
  GB:["Vesícula biliar","org"],RK:["Rim direito","org"],RA:["Átrio direito","org"],
- RHA:["Artéria hepática direita","art"],CHD:["Ducto hepático comum","duct"],LHD:["Ducto hepático esquerdo","duct"]
+ RHA:["Artéria hepática direita","art"],CHA:["Artéria hepática comum","art"],PHA:["Artéria hepática própria","art"],GDA:["Artéria gastroduodenal","art"],RRA:["Artéria renal direita","art"],Ao:["Aorta","art"],SMV:["Veia mesentérica superior","pv"],SV:["Veia esplênica","pv"],CBD:["Colédoco","duct"],"Pâncreas (cabeça)":["Cabeça do pâncreas","org"],CHD:["Ducto hepático comum","duct"],LHD:["Ducto hepático esquerdo","duct"]
 };
 const KC={hv:"var(--hv)",pv:"var(--pv)",lig:"var(--lig)",org:"var(--org)",art:"var(--art)",duct:"var(--duct)"};
 const SEGC={I:"var(--s1)",II:"var(--s2)",III:"var(--s3)",IV:"var(--s4)",IVa:"var(--s4)",IVb:"var(--s4)",V:"var(--s5)",VI:"var(--s6)",VII:"var(--s7)",VIII:"var(--s8)","II/III":"var(--s2)"};
@@ -387,6 +400,10 @@ function drawFan(svg,els,opt,onTap){
    mk("ellipse",{cx:x,cy:y,rx:e.rx+3,ry:e.ry+3,fill:"#cfcfcf",transform:`rotate(${e.rot||0} ${x} ${y})`},g);
    mk("ellipse",{cx:x,cy:y,rx:e.rx,ry:e.ry,fill:"#040505",transform:`rotate(${e.rot||0} ${x} ${y})`},g);
    [lx,ly]=e.lp?P(...e.lp):[x,y+4];
+  }else if(kind==="pan"){
+   const [x,y]=P(...e.p);
+   mk("ellipse",{cx:x,cy:y,rx:62,ry:30,fill:"#9a9a9a",opacity:.55,transform:`rotate(15 ${x} ${y})`},g);
+   [lx,ly]=[x,y+4];
   }else if(kind==="kid"){
    const [x,y]=P(...e.p);
    mk("ellipse",{cx:x,cy:y,rx:e.rx+5,ry:e.ry+5,fill:"#bcbcbc",transform:`rotate(${e.rot||0} ${x} ${y})`},g);
@@ -402,34 +419,40 @@ function drawFan(svg,els,opt,onTap){
  });
 }
 
+/* ---------------- video ---------------- */
+const VID="zWKjpfcg97c";
+const vurl=t=>`https://www.youtube.com/watch?v=${VID}&t=${t}s`;
+const mmss=t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
+const CHAP=[[30,"Contexto e objetivos"],[75,"Anatomia: Couinaud e correlação com TC"],[120,"Fígado esquerdo (estômago): II, III, VHE, P2/P3"],[140,"Doppler pulsado da VHE: padrão trifásico"],[160,"UPLPV, ligamento redondo, III e IVb"],[195,"Ligamento venoso e VCI"],[210,"Segmento I, IVa, VHM e VIII"],[240,"VCI, VHD, VIII e VII"],[255,"UPLPV → VPE → VP principal"],[265,"VP principal e VPD; IV e V"],[300,"Hilo com Doppler: artéria hepática comum, colédoco, VP"],[320,"Vesícula (fundo e colo) e segmento V"],[325,"Fígado direito (bulbo): confluência portal"],[345,"Doppler: AHC, artéria hepática própria e GDA"],[380,"Divisão VPD / VPE; segmento IV"],[400,"VPD com V e IV"],[415,"Ramos anterior (P5,8) e posterior (P6,7): V, VI, VII, VIII"],[450,"P5 e P8"],[470,"VCI, artéria renal direita e aorta"],[490,"Rim direito e segmento VI"],[510,"Conclusões"]];
+
 /* ---------------- stations ---------------- */
 const CW="horário",ACW="anti-horário";
 const ST=[
 {id:"1",grp:1,title:"Segmentos superiores a partir da JEG",loc:"Junção esofagogástrica",tr:"Anterior → gira para a direita e posterior",goal:"II, III, IVa, VIII, VII, I + as 3 veias hepáticas",fig:"Fig. 1",tip:[132,72],dir:-128,path:[[150,0],[140,40],[132,72]],
  steps:[
- {rot:"neutro / leve "+ACW,r:-1,man:["JEG","big knob ↑ (aproximar do lobo esquerdo)"],t:"Segmento II junto ao transdutor. A VHE cruza a imagem; o segmento III aparece abaixo dela.",els:[
+ {rot:"neutro / leve "+ACW,r:-1,man:["JEG","big knob ↑ (aproximar do lobo esquerdo)"],vt:125,t:"Segmento II junto ao transdutor. A VHE cruza a imagem; o segmento III aparece abaixo dela.",els:[
   {k:"seg",l:"II",p:[-.05,.22]},{k:"hv",l:"LHV",a:[-.95,.42],b:[.95,.52],w:10,lp:[.55,.42]},{k:"seg",l:"III",p:[.05,.74]}]},
- {rot:CW,r:1,man:["girar "+CW],t:"Com rotação horária a partir do II, começa a surgir o segmento IVa, junto ao ligamento venoso (LV).",els:[
+ {rot:CW,r:1,man:["girar "+CW],vt:195,t:"Com rotação horária a partir do II, começa a surgir o segmento IVa, junto ao ligamento venoso (LV).",els:[
   {k:"seg",l:"II",p:[-.55,.28]},{k:"hv",l:"LHV",a:[-.95,.5],b:[-.35,.95],w:9,lp:[-.42,.66]},{k:"lig",l:"LV",a:[-.15,.95],b:[.55,.3],w:4,lp:[.38,.42]},{k:"seg",l:"IVa",p:[.1,.4]},{k:"seg",l:"I",p:[.52,.75],r:44}]},
- {rot:CW,r:1,man:["girar "+CW],t:"A VHM aparece como tubo do alto-direita para baixo-esquerda, com o LV e a porção transversa da VPE. O LV separa I de IVa; a VHM separa IVa de VIII.",els:[
-  {k:"seg",l:"IVa",p:[-.3,.3]},{k:"hv",l:"MHV",a:[.85,.22],b:[-.4,.97],w:12,lp:[.62,.24]},{k:"lig",l:"LV",a:[-.95,.48],b:[-.28,.58],w:4,lp:[-.75,.45]},{k:"pvr",l:"LPV",p:[-.1,.66],r:10,lp:[-.12,.56]},{k:"seg",l:"I",p:[-.62,.8],r:44},{k:"seg",l:"VIII",p:[.45,.72]}]},
- {rot:CW+" (mais)",r:1,man:["girar "+CW],t:"A VHM some e surge a VCI intra-hepática, separando I (junto ao transdutor) de VIII. A VHD separa VIII de VII. Transdutor voltado para a direita e posterior; a VPD e ramos para VII costumam aparecer no mesmo plano.",els:[
-  {k:"seg",l:"I",p:[0,.13],r:38},{k:"hv",l:"IVC",a:[-.95,.33],b:[.95,.3],w:26,lp:[-.7,.25]},{k:"hv",l:"RHV",a:[.32,.35],b:[-.05,.98],w:11,lp:[.32,.5]},{k:"seg",l:"VIII",p:[-.45,.6]},{k:"seg",l:"VII",p:[.6,.6]},{k:"pv",l:"RPV",a:[.05,.9],b:[.8,.93],w:12,lp:[.62,.84]},{k:"pvr",l:"P7",p:[.42,.8],r:6,lp:[.36,.74]}]}
+ {rot:CW,r:1,man:["girar "+CW],vt:210,t:"A VHM aparece como tubo do alto-direita para baixo-esquerda, com o LV e a porção umbilical/transversa da VPE. O LV separa I (junto ao transdutor) de IVa; a VHM separa IVa de VIII. No vídeo, o LV corre da VCI (canto superior direito) em direção à UPLPV.",els:[
+  {k:"seg",l:"I",p:[-.12,.1],r:34},{k:"hv",l:"IVC",a:[.42,.16],b:[.85,.1],w:14,lp:[.72,.04]},{k:"lig",l:"LV",a:[.45,.17],b:[-.4,.32],w:3,lp:[-.28,.24]},{k:"pvr",l:"UPLPV",p:[-.62,.5],r:11,lp:[-.62,.4]},{k:"seg",l:"IVa",p:[-.08,.38],r:40},{k:"hv",l:"MHV",a:[.48,.2],b:[-.05,.56],w:13,lp:[.38,.42],ta:"start"},{k:"seg",l:"VIII",p:[.35,.72]},{k:"seg",l:"IVb",p:[-.78,.75],r:40}]},
+ {rot:CW+" (mais)",r:1,man:["girar "+CW],vt:240,t:"A VHM some e surge a VCI intra-hepática, separando I (junto ao transdutor) de VIII. A VHD separa VIII de VII. Transdutor voltado para a direita e posterior; a VPD e ramos para VII costumam aparecer no mesmo plano.",els:[
+  {k:"seg",l:"I",p:[-.05,.1],r:34},{k:"hv",l:"IVC",a:[-.45,.26],b:[.35,.22],w:20,lp:[.1,.33]},{k:"hv",l:"RHV",a:[-.12,.52],b:[.6,.36],w:9,lp:[.48,.47],ta:"start"},{k:"seg",l:"VIII",p:[-.5,.52]},{k:"seg",l:"VII",p:[.22,.8]}]}
  ],
- pearls:[["ok","Todas as 3 veias hepáticas e os segmentos superiores são muito bem vistos da JEG."],["","O esôfago repousa no sulco do lado esquerdo do fígado, adjacente ao lobo caudado."]]},
+ pearls:[["ok","Todas as 3 veias hepáticas e os segmentos superiores são muito bem vistos da JEG."],["","No vídeo (2:20), o Doppler pulsado na VHE mostra o fluxo trifásico das veias hepáticas — útil para diferenciá-las dos ramos portais."],["","O esôfago repousa no sulco do lado esquerdo do fígado, adjacente ao lobo caudado."]]},
 {id:"2A",grp:1,title:"Porção umbilical da VPE a partir da cárdia",loc:"Cárdia (esôfago intra-abdominal) — avançar 1–2 cm da JEG",tr:"Anterior, com torque horário mantido",goal:"II, III, IVb, IVa, VIII, VII + UPLPV, LT, LV",fig:"Fig. 2",tip:[146,92],dir:-125,path:[[150,0],[140,40],[134,70],[146,92]],
  steps:[
- {rot:"torque "+CW,r:1,man:["avançar 1–2 cm","aproximar transdutor do fígado"],t:"Segmentos II e III, com a porção periférica da VHE atravessando-os. Ramos portais P2 e P3 aparecem como estruturas redondas.",els:[
+ {rot:"torque "+CW,r:1,man:["avançar 1–2 cm","aproximar transdutor do fígado"],vt:125,t:"Segmentos II e III, com a porção periférica da VHE atravessando-os. Ramos portais P2 e P3 aparecem como estruturas redondas.",els:[
   {k:"seg",l:"II",p:[-.5,.33]},{k:"seg",l:"III",p:[.45,.36]},{k:"hv",l:"LHV",a:[-.05,.08],b:[.1,.96],w:6,lp:[.18,.18],ta:"start"},{k:"pvr",l:"P2",p:[-.35,.66],r:8},{k:"pvr",l:"P3",p:[.42,.72],r:8}]},
  {rot:CW,r:1,man:["girar "+CW],t:"A VHE separa o setor lateral esquerdo (II e III) do setor medial (IVb).",els:[
   {k:"seg",l:"II/III",p:[-.5,.42]},{k:"hv",l:"LHV",a:[.12,.08],b:[-.18,.97],w:9,lp:[.22,.24],ta:"start"},{k:"seg",l:"IVb",p:[.5,.6]}]},
- {rot:CW,r:1,man:["girar "+CW],t:"P2 e P3 convergem para a UPLPV. Ligamento redondo (LT) no canto inferior-esquerdo; pequena porção do ligamento venoso (LV) no superior-direito. Segmento III junto ao transdutor, acima da UPLPV; IVb abaixo.",els:[
-  {k:"seg",l:"III",p:[-.05,.2],r:46},{k:"pv",l:"UPLPV",a:[-.5,.58],b:[.42,.5],w:16,lp:[0,.43]},{k:"pv",l:"P3",a:[-.2,.55],b:[-.32,.3],w:5,lp:[-.42,.33]},{k:"pv",l:"P2",a:[.15,.52],b:[.3,.3],w:5,lp:[.4,.28]},{k:"lig",l:"LT",a:[-.5,.6],b:[-.92,.92],w:4,lp:[-.82,.74]},{k:"lig",l:"LV",a:[.42,.5],b:[.9,.22],w:4,lp:[.82,.15]},{k:"seg",l:"IVb",p:[.05,.8]}]},
+ {rot:CW,r:1,man:["girar "+CW],vt:160,t:"P2 e P3 convergem para a UPLPV. Ligamento redondo (LT) desce em direção ao canto inferior-esquerdo; pequena porção do ligamento venoso (LV) no superior-direito. Segmento III junto ao transdutor, acima da UPLPV; IVb abaixo (no vídeo, de ambos os lados do LT).",els:[
+  {k:"seg",l:"III",p:[-.05,.16],r:40},{k:"pv",l:"UPLPV",a:[0,.52],b:[.7,.58],w:15,lp:[.42,.68]},{k:"pv",l:"P3",a:[.08,.53],b:[-.12,.32],w:5,lp:[-.24,.32]},{k:"pv",l:"P2",a:[.4,.56],b:[.5,.34],w:5,lp:[.6,.32]},{k:"lig",l:"LT",a:[0,.52],b:[-.6,.82],w:4,lp:[-.42,.6]},{k:"lig",l:"LV",a:[.7,.58],b:[.95,.4],w:4,lp:[.9,.3]},{k:"seg",l:"IVb",p:[-.55,.92],r:40},{k:"seg",l:"IVb",p:[.45,.88],r:40}]},
  {rot:CW,r:1,man:["girar "+CW],t:"Porção transversa da VPE com parte da VHM. No mesmo quadro: IVa, IVb e VIII; o IVb fica acima da VHM. A VHM mantém o calibre ao longo do trajeto (ao contrário da VHE e VHD).",els:[
   {k:"seg",l:"IVa",p:[-.3,.17],r:44},{k:"pv",l:"LPV",a:[-.8,.36],b:[.15,.42],w:14,lp:[-.6,.3]},{k:"hv",l:"MHV",a:[.9,.3],b:[-.6,.92],w:11,lp:[.72,.27]},{k:"seg",l:"IVb",p:[-.38,.62]},{k:"seg",l:"VIII",p:[.5,.75]}]},
- {rot:"mínima "+CW,r:1,man:["girar levemente "+CW],t:"Parte do hilo: VP principal e VPD, com ramos para os segmentos V e VII (Fig. 2H). Segmentos VIII e VII no plano.",els:[
-  {k:"seg",l:"VIII",p:[.05,.22]},{k:"pv",l:"MPV",a:[-.85,.88],b:[-.1,.6],w:18,lp:[-.72,.7]},{k:"pv",l:"RPV",a:[-.1,.6],b:[.78,.55],w:14,lp:[.55,.48]},{k:"pv",l:"P5",a:[.2,.58],b:[.25,.38],w:5,lp:[.36,.38]},{k:"pv",l:"P7",a:[.45,.57],b:[.58,.85],w:5,lp:[.7,.8]},{k:"seg",l:"VII",p:[.35,.9],r:40}]},
- {rot:"recuar + "+CW,r:1,man:["recuar levemente","girar "+CW],t:"Com mínimo recuo e rotação horária, aparece a VHD entre os segmentos VIII e VII.",els:[
+ {rot:"mínima "+CW,r:1,man:["girar levemente "+CW],vt:265,t:"Parte do hilo: VP principal junto ao transdutor e VPD descendo para a direita, com ramos para V e VII (Fig. 2H). No vídeo (4:25), o segmento IV fica junto ao transdutor, à direita, e o V à esquerda.",els:[
+  {k:"pv",l:"MPV",a:[-.75,.22],b:[-.05,.27],w:16,lp:[-.5,.14]},{k:"pv",l:"RPV",a:[-.05,.27],b:[.3,.62],w:13,lp:[.36,.48],ta:"start"},{k:"seg",l:"IV",p:[.45,.12],r:38},{k:"seg",l:"V",p:[-.55,.55]},{k:"pv",l:"P5",a:[.18,.5],b:[-.05,.7],w:4,lp:[-.12,.78]},{k:"pv",l:"P7",a:[.28,.6],b:[.55,.8],w:4,lp:[.62,.76]}]},
+ {rot:"recuar + "+CW,r:1,man:["recuar levemente","girar "+CW],vt:240,t:"Com mínimo recuo e rotação horária, aparece a VHD entre os segmentos VIII e VII.",els:[
   {k:"hv",l:"RHV",a:[.3,.12],b:[-.2,.96],w:12,lp:[.4,.2],ta:"start"},{k:"seg",l:"VIII",p:[-.5,.5]},{k:"seg",l:"VII",p:[.5,.62]}]}
  ],
  pearls:[["","Ligamento venoso: conectado à UPLPV superiormente; ligamento redondo: inferiormente."],["","Às vezes uma pequena veia acessória drena na VHM."]]},
@@ -437,18 +460,20 @@ const ST=[
  steps:[
  {rot:"torque "+CW,r:1,man:["cárdia"],t:"Segmentos II e III com a VHE.",els:[
   {k:"seg",l:"II",p:[-.5,.35]},{k:"hv",l:"LHV",a:[-.05,.08],b:[.15,.96],w:8,lp:[.22,.2],ta:"start"},{k:"seg",l:"III",p:[.5,.45]}]},
- {rot:CW,r:1,man:["girar "+CW],t:"UPLPV com o ligamento redondo (LT). Segmento III junto ao transdutor; IVb abaixo da porção umbilical.",els:[
+ {rot:CW,r:1,man:["girar "+CW],vt:160,t:"UPLPV com o ligamento redondo (LT). Segmento III junto ao transdutor; IVb abaixo da porção umbilical.",els:[
   {k:"seg",l:"III",p:[0,.2]},{k:"pv",l:"UPLPV",a:[-.5,.55],b:[.45,.5],w:16,lp:[0,.42]},{k:"lig",l:"LT",a:[-.5,.57],b:[-.9,.9],w:4,lp:[-.8,.72]},{k:"seg",l:"IVb",p:[.1,.8]}]},
  {rot:CW,r:1,man:["girar "+CW],t:"Porção transversa da VPE com os segmentos IVa e IVb.",els:[
   {k:"seg",l:"IVa",p:[-.1,.2]},{k:"pv",l:"LPV",a:[-.9,.5],b:[.9,.45],w:14,lp:[.6,.39]},{k:"seg",l:"IVb",p:[.05,.78]}]},
  {rot:CW,r:1,man:["girar "+CW],t:"VPE transversa e porção periférica da VHM; IVa e VIII separados pela VHM. Em alguns pacientes, parte da vesícula com o segmento V.",els:[
   {k:"seg",l:"IVa",p:[-.55,.25]},{k:"hv",l:"MHV",a:[.25,.08],b:[-.25,.7],w:8,lp:[.34,.16],ta:"start"},{k:"seg",l:"VIII",p:[.5,.3]},{k:"pv",l:"LPV",a:[-.9,.55],b:[.2,.6],w:13,lp:[-.7,.5]},{k:"gb",l:"GB",p:[.5,.82],rx:44,ry:18,rot:-10},{k:"seg",l:"V",p:[.1,.9],r:40}]},
- {rot:CW+" + avançar",r:1,man:["girar levemente "+CW,"empurrar"],t:"Hilo hepático: VP principal, artéria hepática direita, confluência biliar e ducto hepático comum. A VPD corre para baixo na tela, afastando-se do transdutor; em magros, ramos para V e VII.",els:[
+ {rot:CW+" + avançar",r:1,man:["girar levemente "+CW,"empurrar"],vt:255,t:"Hilo hepático: VP principal, artéria hepática direita, confluência biliar e ducto hepático comum. A VPD corre para baixo na tela, afastando-se do transdutor; em magros, ramos para V e VII. No vídeo, o trajeto UPLPV → VPE → VP principal é seguido em 4:15–4:25.",els:[
   {k:"duct",l:"CHD",a:[-.75,.18],b:[.25,.2],w:6,lp:[-.5,.1]},{k:"art",l:"RHA",a:[-.6,.3],b:[.2,.31],w:3,lp:[.34,.26],ta:"start"},{k:"pv",l:"MPV",a:[-.8,.45],b:[.2,.48],w:20,lp:[-.55,.6]},{k:"pv",l:"RPV",a:[.2,.48],b:[.5,.95],w:14,lp:[.58,.66],ta:"start"},{k:"pv",l:"P5",a:[.32,.65],b:[.12,.82],w:4,lp:[.08,.92]},{k:"pv",l:"P7",a:[.42,.8],b:[.75,.85],w:4,lp:[.78,.78]}]},
+ {rot:"Doppler no hilo",r:1,man:["Doppler colorido"],vt:300,t:"Com Doppler colorido no hilo (vídeo 5:00), a artéria hepática comum aparece junto ao transdutor, a VP principal com fluxo e o colédoco anecoico, sem fluxo.",els:[
+  {k:"art",l:"CHA",a:[-.45,.2],b:[-.05,.22],w:5,lp:[-.55,.12]},{k:"pv",l:"MPV",a:[-.1,.36],b:[.5,.33],w:18,lp:[.45,.47]},{k:"duct",l:"CBD",a:[-.7,.55],b:[-.15,.42],w:7,lp:[-.6,.65]}]},
  {rot:"torque "+CW+" + avançar",r:1,man:["empurrar","manter torque "+CW],t:"Mantendo o torque horário enquanto avança, a VP principal pode ser seguida até a confluência portal.",els:[
   {k:"pv",l:"MPV",a:[-.9,.4],b:[.55,.55],w:20,lp:[-.6,.3]},{k:"pvr",l:"Conf",p:[.68,.6],r:20,lp:[.68,.45]}]}
  ],
- pearls:[["warn","Evite rotação horária completa a partir do hilo: o transdutor passa a olhar posteriormente para a aorta."],["","A anatomia biliar é melhor apreciada quando dilatada. O ducto hepático esquerdo corre junto à VPE e une-se à confluência no hilo."]]},
+ pearls:[["","No vídeo (5:00), o Doppler colorido separa no hilo a artéria hepática comum e a VP (com fluxo) do colédoco (sem fluxo)."],["warn","Evite rotação horária completa a partir do hilo: o transdutor passa a olhar posteriormente para a aorta."],["","A anatomia biliar é melhor apreciada quando dilatada. O ducto hepático esquerdo corre junto à VPE e une-se à confluência no hilo."]]},
 {id:"3",grp:1,title:"Segmento V a partir do estômago médio",loc:"Estômago médio",tr:"Anterior/direita, com torque anti-horário",goal:"V (adjacente à vesícula), IVa, VIII",fig:"Fig. 4",tip:[205,142],dir:-150,path:[[150,0],[140,40],[134,70],[170,100],[205,142]],
  steps:[
  {rot:"ponto de partida (JEG)",r:0,man:["JEG"],t:"Ponto de partida: VCI com a VHD, visto da JEG.",els:[
@@ -457,23 +482,29 @@ const ST=[
   {k:"hv",l:"MHV",a:[-.1,.18],b:[-.5,.96],w:12,lp:[-.06,.3],ta:"start"},{k:"seg",l:"IVa",p:[-.68,.45]},{k:"seg",l:"VIII",p:[.35,.6]}]},
  {rot:"torque "+ACW+" + avançar",r:-1,man:["empurrar","manter torque "+ACW],t:"Segue-se a VHM empurrando o aparelho com torque anti-horário. O segmento V começa a aparecer; junto aos óstios, a VHM separa IVa de VIII.",els:[
   {k:"hv",l:"MHV",a:[.6,.12],b:[-.45,.78],w:11,lp:[.62,.24],ta:"start"},{k:"seg",l:"IVa",p:[-.45,.28]},{k:"seg",l:"VIII",p:[.45,.55]},{k:"seg",l:"V",p:[-.15,.92],r:46}]},
- {rot:"torque "+ACW+" + avançar",r:-1,man:["empurrar"],t:"A vesícula aparece junto ao transdutor, com o segmento V inferior a ela.",els:[
-  {k:"gb",l:"GB",p:[0,.24],rx:62,ry:22,rot:0},{k:"seg",l:"V",p:[.05,.66]},{k:"hv",l:"MHV",a:[-.75,.55],b:[-.3,.98],w:6,lp:[-.75,.7],ta:"start"}]}
+ {rot:"torque "+ACW+" + avançar",r:-1,man:["empurrar"],vt:320,t:"A vesícula aparece junto ao transdutor, com o segmento V inferior a ela. No vídeo (5:20), a vesícula fica deitada na tela: fundo à esquerda, colo à direita, e o V abaixo do colo.",els:[
+  {k:"gb",l:"GB",p:[-.05,.2],rx:95,ry:16,rot:-6,lp:[-.05,.21]},{k:"seg",l:"V",p:[.38,.55]},{k:"hv",l:"MHV",a:[-.75,.55],b:[-.3,.98],w:6,lp:[-.75,.7],ta:"start"}]}
  ],
  pearls:[["warn","Na obesidade, seguir a VHM e ver o segmento V junto à vesícula é difícil."]]},
 {id:"4",grp:2,title:"Segmentos direitos seguindo a VPD",loc:"Bulbo duodenal — posição longa",tr:"Superior e posterior",goal:"I, IVa/IVb, V, VI, VII, VIII; rim direito",fig:"Fig. 5–6",tip:[72,201],dir:-70,path:[[150,0],[140,40],[134,70],[190,120],[215,175],[160,215],[100,207],[72,201]],
  steps:[
- {rot:ACW,r:-1,man:["encunhar no bulbo","big knob ↑ (transdutor na parede superior)","seguir VP "+ACW],t:"Seguindo a VP principal em sentido anti-horário até o hilo: ducto hepático comum, VCI e o segmento I entre a VP e a VCI.",els:[
+ {rot:"ponto de partida",r:0,man:["encunhar no bulbo","big knob ↑ (transdutor na parede superior)"],vt:325,t:"Ponto de partida no bulbo (vídeo 5:25): confluência portal — VP, veia mesentérica superior e esplênica — junto à cabeça do pâncreas.",els:[
+  {k:"pv",l:"MPV",a:[-.35,.14],b:[-.05,.36],w:16,lp:[-.55,.2]},{k:"pv",l:"SMV",a:[-.05,.36],b:[.5,.5],w:14,lp:[.42,.6]},{k:"pv",l:"SV",a:[-.05,.36],b:[-.45,.55],w:12,lp:[-.5,.64]},{k:"pan",l:"Pâncreas (cabeça)",p:[.55,.26]}]},
+ {rot:"Doppler",r:0,man:["Doppler colorido"],vt:355,t:"Com Doppler, identifica-se a artéria hepática comum dividindo-se em artéria hepática própria e gastroduodenal (vídeo 5:45–6:05).",els:[
+  {k:"art",l:"CHA",a:[0,.45],b:[0,.18],w:6,lp:[.1,.52],ta:"start"},{k:"art",l:"PHA",a:[0,.18],b:[-.45,.3],w:5,lp:[-.5,.22]},{k:"art",l:"GDA",a:[0,.18],b:[.42,.32],w:5,lp:[.48,.24]},{k:"pv",l:"MPV",a:[-.8,.65],b:[.6,.7],w:16,lp:[.55,.82]}]},
+ {rot:ACW,r:-1,man:["seguir VP "+ACW],t:"Seguindo a VP principal em sentido anti-horário até o hilo: ducto hepático comum, VCI e o segmento I entre a VP e a VCI.",els:[
   {k:"duct",l:"CHD",a:[-.75,.2],b:[.6,.22],w:7,lp:[-.5,.12]},{k:"pv",l:"MPV",a:[-.8,.42],b:[.7,.44],w:18,lp:[.5,.34]},{k:"seg",l:"I",p:[0,.63],r:44},{k:"hv",l:"IVC",a:[-.95,.85],b:[.95,.82],w:26,lp:[.6,.73]}]},
- {rot:ACW,r:-1,man:["soltar big knob","girar "+ACW],t:"Divisão da VP principal: a VPD corre perto do transdutor, para a esquerda e para cima; a VPE afasta-se para baixo. Vesícula no quadro. IVb à direita da VPE, IVa à esquerda; o segmento IV fica à frente da divisão.",els:[
+ {rot:ACW,r:-1,man:["soltar big knob","girar "+ACW],vt:380,t:"Divisão da VP principal: a VPD corre perto do transdutor, para a esquerda e para cima; a VPE afasta-se para baixo. Vesícula no quadro. IVb à direita da VPE, IVa à esquerda; o segmento IV fica à frente da divisão.",els:[
   {k:"pv",l:"MPV",a:[.75,.78],b:[.1,.55],w:18,lp:[.62,.9]},{k:"pv",l:"RPV",a:[.1,.55],b:[-.75,.2],w:14,lp:[-.45,.22]},{k:"pv",l:"LPV",a:[.1,.55],b:[-.08,.96],w:12,lp:[-.18,.88],ta:"end"},{k:"gb",l:"GB",p:[.6,.25],rx:40,ry:18,rot:20},{k:"seg",l:"IVa",p:[-.55,.72]},{k:"seg",l:"IVb",p:[.3,.88],r:44}]},
- {rot:ACW+" extremo",r:-1,man:["big knob ↓","seguir a VPD"],t:"Seguindo a VPD (com a artéria hepática direita ao lado), vê-se sua divisão em ramo anterior (RAPV) e posterior (RPPV).",els:[
+ {rot:ACW+" extremo",r:-1,man:["big knob ↓","seguir a VPD"],vt:395,t:"Seguindo a VPD (com a artéria hepática direita ao lado), vê-se sua divisão em ramo anterior (RAPV) e posterior (RPPV).",els:[
   {k:"pv",l:"RPV",a:[.85,.62],b:[0,.5],w:14,lp:[.62,.68]},{k:"art",l:"RHA",a:[.85,.52],b:[.05,.41],w:3,lp:[.6,.42]},{k:"pv",l:"RAPV",a:[0,.5],b:[-.72,.28],w:10,lp:[-.5,.25]},{k:"pv",l:"RPPV",a:[0,.5],b:[-.6,.86],w:10,lp:[-.4,.9]}]},
- {rot:ACW,r:-1,man:["girar "+ACW],t:"RAPV → ramos de V e VIII; RPPV → ramos de VI e VII. V no quadrante superior-esquerdo (junto ao transdutor), VIII inferior-esquerdo, VII inferior-direito e VI superior-direito (junto ao transdutor). Colo da vesícula perto do V.",els:[
+ {rot:ACW,r:-1,man:["girar "+ACW],vt:415,t:"RAPV → ramos de V e VIII; RPPV → ramos de VI e VII. V no quadrante superior-esquerdo (junto ao transdutor), VIII inferior-esquerdo, VII inferior-direito e VI superior-direito (junto ao transdutor). Colo da vesícula perto do V.",els:[
   {k:"pv",l:"RPV",a:[0,.12],b:[0,.42],w:12,lp:[.12,.22],ta:"start"},{k:"pv",l:"RAPV",a:[0,.42],b:[-.32,.5],w:9,lp:[-.2,.42]},{k:"pv",l:"RPPV",a:[0,.42],b:[.32,.5],w:9,lp:[.22,.42]},
   {k:"pv",l:"P5",a:[-.32,.5],b:[-.55,.3],w:5,lp:[-.5,.4]},{k:"pv",l:"P8",a:[-.32,.5],b:[-.5,.78],w:5,lp:[-.42,.66]},{k:"pv",l:"P6",a:[.32,.5],b:[.55,.3],w:5,lp:[.5,.4]},{k:"pv",l:"P7",a:[.32,.5],b:[.5,.78],w:5,lp:[.44,.66]},
   {k:"seg",l:"V",p:[-.65,.18],r:44},{k:"seg",l:"VIII",p:[-.55,.88],r:46},{k:"seg",l:"VII",p:[.55,.88],r:46},{k:"seg",l:"VI",p:[.65,.18],r:44},{k:"gb",l:"GB",p:[-.92,.1],rx:16,ry:9,rot:30,lp:[-.82,.02]}]},
- {rot:ACW+" (mais)",r:-1,man:["girar "+ACW],t:"Com mais rotação anti-horária, o rim direito aparece junto aos segmentos V e VI. O ducto hepático direito pode ser seguido acompanhando a VPD.",els:[
+ {rot:"ajuste fino",r:-1,man:["girar levemente "+ACW],vt:450,t:"Seguindo o ramo anterior: P8 (à esquerda, para o VIII, mais profundo) e P5 (à direita, para o V, junto ao transdutor) — vídeo 7:30.",els:[
+  {k:"pv",l:"RAPV",a:[0,.12],b:[0,.4],w:10,lp:[.12,.2],ta:"start"},{k:"pv",l:"P8",a:[0,.4],b:[-.35,.62],w:7,lp:[-.32,.5]},{k:"pv",l:"P5",a:[0,.4],b:[.32,.58],w:7,lp:[.32,.48]},{k:"seg",l:"V",p:[.62,.3],r:40},{k:"seg",l:"VIII",p:[-.6,.78]}]},
+ {rot:ACW+" (mais)",r:-1,man:["girar "+ACW],vt:490,t:"Com mais rotação anti-horária, o rim direito aparece junto aos segmentos V e VI. O ducto hepático direito pode ser seguido acompanhando a VPD.",els:[
   {k:"seg",l:"V",p:[-.5,.28]},{k:"seg",l:"VI",p:[.45,.3]},{k:"kid",l:"RK",p:[.15,.76],rx:78,ry:40,rot:-8}]}
  ],
  pearls:[["","O duodeno é um espaço compacto: movimentos muito finos. Do bulbo, os segmentos inferiores (IVb, V, VI) ficam próximos ao transdutor; os superiores são difíceis, mas seus ramos portais são identificáveis."],["ok","Se a divisão da VPD não aparecer: girar o little knob em sentido anti-horário e recuar levemente contra o piloro."]]},
@@ -505,11 +536,11 @@ const ST=[
  pearls:[["","A visualização das veias hepáticas pelo bulbo é difícil; seguir a VCI é a chave."]]},
 {id:"6",grp:2,title:"Segmentos I e VI seguindo a VCI",loc:"Bulbo duodenal",tr:"Superior/posterior",goal:"I e VI; rim direito",fig:"Fig. 9",tip:[72,201],dir:-90,path:[[150,0],[140,40],[134,70],[190,120],[215,175],[160,215],[100,207],[72,201]],
  steps:[
- {rot:"localizar a VCI",r:0,man:["bulbo"],t:"VCI vista a partir do bulbo duodenal.",els:[
-  {k:"hv",l:"IVC",a:[-.95,.45],b:[.95,.5],w:28,lp:[.55,.38]}]},
+ {rot:"localizar a VCI",r:0,man:["bulbo"],vt:470,t:"VCI vista a partir do bulbo duodenal. No vídeo (7:50), a artéria renal direita passa por trás da VCI, com a aorta mais profunda — confirma que a estrutura é a VCI.",els:[
+  {k:"hv",l:"IVC",a:[-.7,.12],b:[.05,.32],w:24,lp:[-.55,.06]},{k:"art",l:"RRA",a:[0,.42],b:[.5,.36],w:5,lp:[.62,.3]},{k:"art",l:"Ao",a:[-.55,.62],b:[.55,.6],w:28,lp:[-.1,.76]}]},
  {rot:ACW+" + avançar",r:-1,man:["a partir da VP: avançar","girar "+ACW],t:"Segmento I entre a veia porta e a VCI.",els:[
   {k:"pv",l:"MPV",a:[-.8,.24],b:[.7,.2],w:16,lp:[.5,.12]},{k:"seg",l:"I",p:[0,.46],r:46},{k:"hv",l:"IVC",a:[-.95,.72],b:[.95,.74],w:26,lp:[.6,.64]}]},
- {rot:CW,r:1,man:["girar "+CW+" a partir da VCI"],t:"Com rotação horária a partir da VCI, aparece o rim direito; com mais rotação, o segmento VI junto ao transdutor, na parte superior-esquerda da tela.",els:[
+ {rot:CW,r:1,man:["girar "+CW+" a partir da VCI"],vt:490,t:"Com rotação horária a partir da VCI, aparece o rim direito; com mais rotação, o segmento VI junto ao transdutor, na parte superior-esquerda da tela.",els:[
   {k:"seg",l:"VI",p:[-.42,.22]},{k:"kid",l:"RK",p:[.15,.68],rx:84,ry:44,rot:-6}]}
  ],
  pearls:[["","O segmento VI é difícil do estômago; esta manobra é uma alternativa ao quadrante superior-direito da estação 4."]]}
@@ -645,6 +676,8 @@ function renderStep(){
  drawDial(sp.r);$("#rotTxt").textContent="Rotação: "+sp.rot;
  $("#manTxt").innerHTML=sp.man.map(m=>`<span class="man">${m}</span>`).join("");
  $("#stepText").textContent=sp.t;
+ const any=st.steps.some(x=>x.vt);
+ $("#vidRow").innerHTML=sp.vt?`<a class="vbtn" href="${vurl(sp.vt)}" target="_blank" rel="noopener">Ver no vídeo · ${mmss(sp.vt)}</a>`:(any?"":`<span class="vnote">Esta estação não é demonstrada no vídeo do artigo.</span>`);
  $("#fanCap").innerHTML=cur.labels?"Toque em uma estrutura para ver o nome completo.":"Modo teste: toque em cada estrutura para revelar.";
  $("#dots").innerHTML=st.steps.map((_,i)=>`<button class="${i===cur.step?'on':''}" data-i="${i}" aria-label="Passo ${i+1}"></button>`).join("");
  $("#dots").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur.step=+b.dataset.i;renderStep();});
@@ -658,6 +691,8 @@ let tx0=null;$("#fan").addEventListener("touchstart",e=>{tx0=e.touches[0].client
 $("#fan").addEventListener("touchend",e=>{if(tx0===null)return;const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>60)(dx<0?$("#nextB"):$("#prevB")).click();tx0=null;});
 $("#goBlind").onclick=()=>{cur.labels=false;$("#tgLab").classList.remove("on");cur.st=0;cur.step=0;location.hash="estacoes/1";renderStation();};
 
+$("#anatVid").href=vurl(75);
+$("#chapList").innerHTML=CHAP.map(([t,l])=>`<a href="${vurl(t)}" target="_blank" rel="noopener">${mmss(t)}</a><span>${l}</span>`).join("");
 /* ---------------- summary table ---------------- */
 (function(){
  const rows=["I","II","III","IVa","IVb","V","VI","VII","VIII"];
@@ -680,12 +715,14 @@ const Q=[
  {q:"Na estação 6, como se visualiza o segmento VI?",o:["Rotação anti-horária a partir da VP","Rotação horária a partir da VCI, após o rim direito","Seguindo a VHE","Recuando até a JEG"],a:1,e:"Rotação horária seguindo a VCI traz o rim direito e, com mais rotação, o VI junto ao transdutor."},
  {q:"Segundo os autores, quais estações bastam para identificar todos os segmentos?",o:["1 e 2","1 a 4","4 a 6","Todas, obrigatoriamente"],a:1,e:"As estações 1 a 4 identificam todos os segmentos; 5 e 6 são úteis mas podem ser dispensáveis."},
  {q:"Que veia hepática mantém calibre constante ao longo do trajeto?",o:["VHE","VHM","VHD","Nenhuma"],a:1,e:"A VHM aparece como estrutura tubular longa de calibre mantido, ao contrário da VHE e VHD."},
+ {q:"No bulbo duodenal, qual estrutura passa por trás da VCI e ajuda a confirmar a identificação dela (vídeo 7:50)?",o:["Artéria hepática própria","Artéria renal direita","Veia esplênica","Ducto hepático direito"],a:1,e:"A artéria renal direita cruza posteriormente à VCI, com a aorta mais profunda."},
+ {q:"No Doppler pulsado, que padrão de fluxo caracteriza a veia hepática esquerda mostrada no vídeo?",o:["Contínuo e monofásico","Trifásico, modulado pelo ciclo cardíaco","Arterial de alta resistência","Ausente"],a:1,e:"As veias hepáticas têm fluxo trifásico pela proximidade com o átrio direito; ajuda a diferenciá-las dos ramos portais."},
  {q:"A linha de Cantlie passa:",o:["Pela VHD e o rim direito","Pela VCI posteriormente e pelo leito da vesícula anteriormente, contendo a VHM","Pelo ligamento redondo","Pela porção umbilical da VPE"],a:1,e:"Contém a VHM e divide o fígado em hemifígados direito e esquerdo."}
 ];
 let qi=0,score=0,answered=false;
 function renderQ(){
  $("#qProg").style.width=(qi/Q.length*100)+"%";
- if(qi>=Q.length){$("#qCard").innerHTML=`<h3>Resultado: ${score}/${Q.length}</h3><p class="muted">${score>=12?"Excelente domínio das estações.":score>=8?"Bom — revise as estações do bulbo.":"Vale rever as estações passo a passo."}</p><button class="btn" id="qR">Recomeçar</button>`;$("#qR").onclick=()=>{qi=0;score=0;renderQ();};return;}
+ if(qi>=Q.length){$("#qCard").innerHTML=`<h3>Resultado: ${score}/${Q.length}</h3><p class="muted">${score>=13?"Excelente domínio das estações.":score>=8?"Bom — revise as estações do bulbo.":"Vale rever as estações passo a passo."}</p><button class="btn" id="qR">Recomeçar</button>`;$("#qR").onclick=()=>{qi=0;score=0;renderQ();};return;}
  const x=Q[qi];answered=false;
  $("#qCard").innerHTML=`<p class="eyebrow">Questão ${qi+1} de ${Q.length}</p><h3 style="font-size:1.08rem">${x.q}</h3>${x.o.map((o,i)=>`<button class="qopt" data-i="${i}">${o}</button>`).join("")}<div id="qE"></div>`;
  $("#qCard").querySelectorAll(".qopt").forEach(b=>b.onclick=()=>{if(answered)return;answered=true;const i=+b.dataset.i;
